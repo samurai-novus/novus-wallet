@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novus ♾️ Wallet - Live Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 10px; background: #f0f0f0; }
+        h1 { color: #1f77b4; text-align: center; }
+        .wallet { max-width: 600px; margin: auto; padding: 10px; background: white; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        button { background: #1f77b4; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #155a8a; }
+        input, select { padding: 8px; margin: 5px; width: calc(100% - 26px); border: 1px solid #ccc; border-radius: 4px; }
+        #ledger { white-space: pre-wrap; font-size: 12px; background: #f9f9f9; padding: 10px; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; }
+        #status { color: green; font-weight: bold; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="wallet">
+        <h1>🔴 LIVE Novus ♾️ Wallet</h1>
+        <p>User: <span id="userId">WorldUser1</span> | Balance: <span id="balance">0</span> ♾️</p>
+        <p>Global Pool: <span id="globalPool">0</span> ♾️</p>
+        <h3>Send Payment</h3>
+        <input type="text" id="toUser" placeholder="Recipient (e.g., GroceryStore)">
+        <input type="number" id="amount" placeholder="Amount (e.g., 0.001 for €0.50)" step="0.001">
+        <select id="paymentSystem">
+            <option value="iDeal">iDeal</option>
+            <option value="PayPal">PayPal</option>
+        </select>
+        <input type="text" id="memo" placeholder="Memo (e.g., Milk purchase)">
+        <button onclick="sendPayment()">Send ♾️</button>
+        <h3>Admin Lock</h3>
+        <input type="text" id="adminKey" placeholder="Enter admin key">
+        <button onclick="adminLock()">Lock Core</button>
+        <h3>Ledger</h3>
+        <div id="ledger"></div>
+        <p id="status"></p>
+        <h3>Currency Rates</h3>
+        <p>1 ♾️ = €500 | $540 | ¥82,000 | ₽46,140 | ₹51,290 | £440 | ¥4,130 | C$810 | A$880 | CHF 462.50</p>
+    </div>
+
+    <script>
+        class NovusWallet {
+            constructor(userId = 'WorldUser1') {
+                this.userId = userId;
+                this.balance = parseFloat(localStorage.getItem(`novus_balance_${userId}`)) || 0;
+                this.globalPool = parseFloat(localStorage.getItem('novus_global_pool')) || 0;
+                this.ledger = JSON.parse(localStorage.getItem('novus_ledger')) || {};
+                this.adminKey = 'secure_key_123';
+                this.miningRate = 1; // 1 ♾️/sec for demo (scale to 1500/min later)
+                this.startMining();
+                this.updateUI();
+            }
+
+            updateUI() {
+                document.getElementById('balance').textContent = this.balance.toFixed(3);
+                document.getElementById('globalPool').textContent = this.globalPool.toFixed(3);
+                document.getElementById('ledger').textContent = JSON.stringify(this.ledger, null, 2);
+            }
+
+            agiAudit(tx) {
+                if (tx.balance_after < 0) {
+                    this.showStatus('Error: Negative balance detected!', true);
+                    return false;
+                }
+                if (tx.delta > 1000 && tx.type === 'send') {
+                    console.log(`AGI Alert: Large txn ${tx.tx_id} (${tx.delta} ♾️)`);
+                }
+                if (tx.counterparty && this.ledger[tx.counterparty]?.balance > 10000) {
+                    console.log(`AGI Warning: ${tx.counterparty} hoarding; redistributing`);
+                    this.redistribute(tx.counterparty);
+                }
+                return true;
+            }
+
+            redistribute(user) {
+                const excess = this.ledger[user].balance * 0.5;
+                const lowBalanceUsers = Object.keys(this.ledger).filter(k => k.startsWith('user_') && this.ledger[k].balance < 100);
+                if (lowBalanceUsers.length) {
+                    const share = excess / lowBalanceUsers.length;
+                    lowBalanceUsers.forEach(u => {
+                        this.ledger[u].balance += share;
+                        this.logTransaction(u, share, 'redistribution', 'global_pool', 'Equity adjustment');
+                    });
+                    this.globalPool += excess;
+                    this.ledger[user].balance -= excess;
+                    this.saveLedger();
+                }
+            }
+
+            mine() {
+                setInterval(() => {
+                    const users = Object.keys(this.ledger).filter(k => k.startsWith('user_'));
+                    const share = this.miningRate / Math.max(users.length, 1);
+                    if (!users.length) {
+                        this.balance += this.miningRate;
+                    } else {
+                        users.forEach(u => {
+                            this.ledger[u].balance += share;
+                            this.logTransaction(u, share, 'mine', null, 'Global mining');
+                            if (u === this.userId) this.balance += share;
+                        });
+                    }
+                    this.showStatus(`Mined ${this.miningRate} ♾️ globally. Your share: ${share.toFixed(3)}`);
+                    this.saveLedger();
+                    this.updateUI();
+                }, 1000); // 1 sec for demo
+            }
+
+            startMining() {
+                this.mine();
+            }
+
+            sendPayment(toUser, amount, paymentSystem, memo) {
+                amount = parseFloat(amount);
+                if (amount > this.balance) {
+                    this.showStatus('Insufficient funds!', true);
+                    return;
+                }
+                const fee = amount * 0.1;
+                const netAmount = amount - fee;
+                this.balance -= amount;
+                if (!this.ledger[toUser]) this.ledger[toUser] = { balance: 0 };
+                this.ledger[toUser].balance += netAmount;
+                this.globalPool += fee;
+                this.logTransaction(this.userId, -amount, 'send', toUser, memo);
+                this.logTransaction(toUser, netAmount, 'receive', this.userId, memo);
+                // Mock payment integration
+                console.log(`Processed ${netAmount} ♾️ via ${paymentSystem}`);
+                this.showStatus(`Sent ${netAmount.toFixed(3)} ♾️ to ${toUser} via ${paymentSystem} (fee: ${fee.toFixed(3)})`);
+                this.saveLedger();
+                this.updateUI();
+            }
+
+            logTransaction(user, delta, type, counterparty, memo) {
+                const timestamp = new Date().toISOString();
+                const txId = this.hash(`${user}${delta}${timestamp}`);
+                const tx = {
+                    tx_id: txId,
+                    user, delta, type, counterparty, memo, timestamp,
+                    balance_after: (this.ledger[user]?.balance || 0) + delta
+                };
+                if (this.agiAudit(tx)) {
+                    this.ledger[user] = { ...this.ledger[user], balance: tx.balance_after };
+                    this.ledger[`tx_${txId}`] = tx;
+                }
+            }
+
+            hash(data) {
+                let hash = 0;
+                for (let i = 0; i < data.length; i++) {
+                    hash = ((hash << 5) - hash + data.charCodeAt(i)) >>> 0;
+                }
+                return hash.toString(16);
+            }
+
+            saveLedger() {
+                localStorage.setItem('novus_ledger', JSON.stringify(this.ledger));
+                localStorage.setItem(`novus_balance_${this.userId}`, this.balance);
+                localStorage.setItem('novus_global_pool', this.globalPool);
+            }
+
+            adminLock(key) {
+                if (key !== this.adminKey) {
+                    this.showStatus('Unauthorized admin access!', true);
+                    return;
+                }
+                this.showStatus('Core locked: AGI ops isolated');
+            }
+
+            showStatus(message, isError = false) {
+                const status = document.getElementById('status');
+                status.textContent = message;
+                status.className = isError ? 'error' : '';
+            }
+        }
+
+        const wallet = new NovusWallet();
+
+        function sendPayment() {
+            const toUser = document.getElementById('toUser').value;
+            const amount = document.getElementById('amount').value;
+            const paymentSystem = document.getElementById('paymentSystem').value;
+            const memo = document.getElementById('memo').value;
+            wallet.sendPayment(toUser, amount, paymentSystem, memo);
+        }
+
+        function adminLock() {
+            const key = document.getElementById('adminKey').value;
+            wallet.adminLock(key);
+        }
+    </script>
+</body>
+</html>
