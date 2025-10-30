@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Novus ♾️ Wallet - Live Demo</title>
+    <title>Novus ∞ Wallet - Live Demo</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 10px; background: #f0f0f0; }
         h1 { color: #1f77b4; text-align: center; }
@@ -18,9 +18,9 @@
 </head>
 <body>
     <div class="wallet">
-        <h1>🔴 LIVE Novus ♾️ Wallet</h1>
-        <p>User: <span id="userId">WorldUser1</span> | Balance: <span id="balance">0</span> ♾️</p>
-        <p>Global Pool: <span id="globalPool">0</span> ♾️</p>
+        <h1>🔴 LIVE Novus ∞ Wallet</h1>
+        <p>User: <span id="userId">WorldUser1</span> | Balance: <span id="balance">0</span> ∞</p>
+        <p>Global Pool: <span id="globalPool">0</span> ∞</p>
         <h3>Send Payment</h3>
         <input type="text" id="toUser" placeholder="Recipient (e.g., GroceryStore)">
         <input type="number" id="amount" placeholder="Amount (e.g., 0.001 for €0.50)" step="0.001">
@@ -29,7 +29,7 @@
             <option value="PayPal">PayPal</option>
         </select>
         <input type="text" id="memo" placeholder="Memo (e.g., Milk purchase)">
-        <button onclick="sendPayment()">Send ♾️</button>
+        <button onclick="sendPayment()">Send ∞</button>
         <h3>Admin Lock</h3>
         <input type="text" id="adminKey" placeholder="Enter admin key">
         <button onclick="adminLock()">Lock Core</button>
@@ -37,7 +37,7 @@
         <div id="ledger"></div>
         <p id="status"></p>
         <h3>Currency Rates</h3>
-        <p>1 ♾️ = €500 | $540 | ¥82,000 | ₽46,140 | ₹51,290 | £440 | ¥4,130 | C$810 | A$880 | CHF 462.50</p>
+        <p>1 ∞ = €500 | $540 | ¥82,000 | ₽46,140 | ₹51,290 | £440 | ¥4,130 | C$810 | A$880 | CHF 462.50</p>
     </div>
 
     <script>
@@ -48,7 +48,7 @@
                 this.globalPool = parseFloat(localStorage.getItem('novus_global_pool')) || 0;
                 this.ledger = JSON.parse(localStorage.getItem('novus_ledger')) || {};
                 this.adminKey = 'secure_key_123';
-                this.miningRate = 1; // 1 ♾️/sec for demo (scale to 1500/min later)
+                this.miningRate = 1; // 1 ∞/sec for demo (scale to 1500/min later)
                 this.startMining();
                 this.updateUI();
             }
@@ -65,7 +65,7 @@
                     return false;
                 }
                 if (tx.delta > 1000 && tx.type === 'send') {
-                    console.log(`AGI Alert: Large txn ${tx.tx_id} (${tx.delta} ♾️)`);
+                    console.log(`AGI Alert: Large txn ${tx.tx_id} (${tx.delta} ∞)`);
                 }
                 if (tx.counterparty && this.ledger[tx.counterparty]?.balance > 10000) {
                     console.log(`AGI Warning: ${tx.counterparty} hoarding; redistributing`);
@@ -102,7 +102,7 @@
                             if (u === this.userId) this.balance += share;
                         });
                     }
-                    this.showStatus(`Mined ${this.miningRate} ♾️ globally. Your share: ${share.toFixed(3)}`);
+                    this.showStatus(`Mined ${this.miningRate} ∞ globally. Your share: ${share.toFixed(3)}`);
                     this.saveLedger();
                     this.updateUI();
                 }, 1000); // 1 sec for demo
@@ -127,8 +127,8 @@
                 this.logTransaction(this.userId, -amount, 'send', toUser, memo);
                 this.logTransaction(toUser, netAmount, 'receive', this.userId, memo);
                 // Mock payment integration
-                console.log(`Processed ${netAmount} ♾️ via ${paymentSystem}`);
-                this.showStatus(`Sent ${netAmount.toFixed(3)} ♾️ to ${toUser} via ${paymentSystem} (fee: ${fee.toFixed(3)})`);
+                console.log(`Processed ${netAmount} ∞ via ${paymentSystem}`);
+                this.showStatus(`Sent ${netAmount.toFixed(3)} ∞ to ${toUser} via ${paymentSystem} (fee: ${fee.toFixed(3)})`);
                 this.saveLedger();
                 this.updateUI();
             }
